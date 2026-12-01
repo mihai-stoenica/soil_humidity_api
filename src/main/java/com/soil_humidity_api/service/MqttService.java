@@ -19,6 +19,7 @@ public class MqttService {
     private final SimpMessagingTemplate messagingTemplate;
     private final IMqttClient mqttClient;
     private final DeviceStatusService deviceStatusService;
+    private final WateringEventService wateringEventService;
     private final MqttConnectOptions options;
 
     public MqttService(
@@ -26,12 +27,14 @@ public class MqttService {
             DeviceRepository deviceRepository,
             SimpMessagingTemplate messagingTemplate,
             DeviceStatusService deviceStatusService,
+            WateringEventService wateringEventService,
             MqttConnectOptions options
     ) throws MqttException {
         this.mqttClient = mqttClient;
         this.deviceRepository = deviceRepository;
         this.messagingTemplate = messagingTemplate;
         this.deviceStatusService = deviceStatusService;
+        this.wateringEventService = wateringEventService;
         this.options = options;
     }
 
@@ -58,6 +61,8 @@ public class MqttService {
                     handleTelemetry(topic, payload);
                 } else if (topic.endsWith("/status")) {
                     deviceStatusService.handleStatusUpdate(topic, payload);
+                } else if (topic.endsWith("/watering")) {
+                    wateringEventService.handleWateringCompletion(topic, payload);
                 }
             }
 
@@ -76,6 +81,7 @@ public class MqttService {
 
                     mqttClient.subscribe("soil/device/+/telemetry", 1);
                     mqttClient.subscribe("soil/device/+/status", 1);
+                    mqttClient.subscribe("soil/device/+/watering", 1);
 
                     break;
                 } catch (Exception e) {

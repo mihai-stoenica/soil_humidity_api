@@ -1,16 +1,16 @@
 package com.soil_humidity_api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.soil_humidity_api.dto.ws.ContinuousSensorCommandDto;
-import com.soil_humidity_api.dto.ws.StepSensorCommandDto;
 import com.soil_humidity_api.dto.ws.UserDataDto;
 import com.soil_humidity_api.entity.Preset;
 import com.soil_humidity_api.enums.Pattern;
+import com.soil_humidity_api.enums.TriggerType;
 import com.soil_humidity_api.mapper.ContinuousCommandMapper;
 import com.soil_humidity_api.mapper.StepCommandMapper;
 import com.soil_humidity_api.repository.DeviceRepository;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.eclipse.paho.client.mqttv3.IMqttClient;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
 
+@Slf4j
 @RestController
 @AllArgsConstructor
 public class SoilStompController {
@@ -42,38 +43,43 @@ public class SoilStompController {
 
         deviceRepository.findById(deviceId).ifPresent(device -> {
 
-            if(!device.getUser().getEmail().equals(email)) {
+            if (!device.getUser().getEmail().equals(email)) {
                 return;
             }
+
+            if (!device.isConnected()) {
+                log.warn("Ignoring watering command for offline device {}", device.getId());
+                return;
+            }
+
             Preset preset = device.getActivePreset();
+            if (preset == null) {
+                log.warn("Device {} has no active preset", device.getId());
+                return;
+            }
 
-            if(preset.getPattern() == Pattern.CONTINUOUS) {
-                ContinuousSensorCommandDto response = continuousCommandMapper.toDto(preset, payload);
+            Object commandPayload = null;
+            if (preset.getPattern() == Pattern.CONTINUOUS) {
+                commandPayload = continuousCommandMapper.toDto(preset, payload, TriggerType.MANUAL);
+            } else if (preset.getPattern() == Pattern.STEP) {
+                commandPayload = stepCommandMapper.toDto(preset, payload, TriggerType.MANUAL);
+            }
 
-                try {
-                    String json = objectMapper.writeValueAsString(response);
+            if (commandPayload == null) {
+                return;
+            }
 
-                    client.publish(
-                            "soil/device/" + device.getApiKey() + "/command",
-                            new MqttMessage(json.getBytes())
-                    );
-                } catch (Exception e) {
-                    System.out.println("Error while sending the command.");
-                }
+            try {
+                String json = objectMapper.writeValueAsString(commandPayload);
+                MqttMessage mqttMessage = new MqttMessage(json.getBytes());
+                mqttMessage.setQos(1);
 
-            } else if(preset.getPattern() == Pattern.STEP) {
-                StepSensorCommandDto response = stepCommandMapper.toDto(preset, payload);
-
-                try {
-                    String json = objectMapper.writeValueAsString(response);
-
-                    client.publish(
-                            "soil/device/" + device.getApiKey() + "/command",
-                            new MqttMessage(json.getBytes())
-                    );
-                } catch (Exception e) {
-                    System.out.println("Error while sending the command.");
-                }
+                client.publish(
+                        "soil/device/" + device.getApiKey() + "/command",
+                        mqttMessage
+                );
+            } catch (Exception e) {
+                log.error("Error while sending command to device {}: {}", device.getId(), e.getMessage());
             }
         });
 

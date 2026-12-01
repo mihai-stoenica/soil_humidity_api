@@ -35,7 +35,9 @@ public class PresetController {
 
         Preset preset = new Preset();
 
-        preset.setName(request.name());
+        if (request.name() != null && !request.name().isBlank()) {
+            preset.setName(request.name());
+        }
         preset.setWatering_time(request.watering_time());
         preset.setPattern(request.pattern());
 
@@ -63,7 +65,7 @@ public class PresetController {
             return ResponseEntity.notFound().build();
         }
 
-        List<PresetResponse> response = device.getPresets()
+        List<PresetResponse> response = presetRepository.findByDeviceAndDeletedFalse(device)
                 .stream()
                 .map(presetMapper::toDto)
                 .toList();
@@ -73,7 +75,7 @@ public class PresetController {
 
     @DeleteMapping("/device/{deviceId}/preset/{presetId}")
     public ResponseEntity<?> delete(@PathVariable("deviceId") Device device, @PathVariable("presetId") Preset preset) {
-        if(device == null || preset == null) {
+        if(device == null || preset == null || preset.isDeleted()) {
             return ResponseEntity.notFound().build();
         }
 
@@ -81,12 +83,12 @@ public class PresetController {
            return ResponseEntity.badRequest().body(Map.of("message", "Preset does not belong to this device!"));
         }
 
-        if (preset.equals(device.getActivePreset())) {
+        if (device.getActivePreset() != null && preset.getId().equals(device.getActivePreset().getId())) {
             return ResponseEntity.badRequest().body(Map.of("message", "You cannot delete the active preset!"));
         }
 
-        device.removePreset(preset);
-        presetRepository.delete(preset);
+        preset.setDeleted(true);
+        presetRepository.save(preset);
 
         return ResponseEntity.noContent().build();
     }
@@ -99,6 +101,10 @@ public class PresetController {
 
         if (!preset.getDevice().getId().equals(device.getId())) {
             return ResponseEntity.badRequest().body(Map.of("message", "Preset does not belong to this device!"));
+        }
+
+        if (preset.isDeleted()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Cannot activate a deleted preset!"));
         }
 
         device.setActivePreset(preset);

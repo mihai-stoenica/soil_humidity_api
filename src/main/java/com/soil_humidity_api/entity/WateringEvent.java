@@ -31,9 +31,9 @@ public class WateringEvent {
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
-    @NotNull
     private LocalDateTime timestamp;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "trigger_type", nullable = false)
     @NotNull
     private TriggerType triggerType;

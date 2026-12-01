@@ -12,7 +12,6 @@ public record ContinuousPresetDto(
         @NotNull
         Pattern pattern,
 
-        @NotNull
         String name
 )  implements PresetRequest {
 }

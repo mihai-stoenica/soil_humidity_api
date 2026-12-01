@@ -3,11 +3,13 @@ package com.soil_humidity_api.controller;
 import com.soil_humidity_api.dto.request.DeviceClaimDto;
 import com.soil_humidity_api.dto.response.DeviceDto;
 import com.soil_humidity_api.entity.Device;
+import com.soil_humidity_api.entity.Location;
 import com.soil_humidity_api.entity.Preset;
 import com.soil_humidity_api.entity.User;
 import com.soil_humidity_api.mapper.DeviceMapper;
 import com.soil_humidity_api.repository.DeviceRepository;
 import com.soil_humidity_api.repository.UserRepository;
+import com.soil_humidity_api.service.LocationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +32,7 @@ public class DeviceController {
     private final UserRepository userRepository;
     private final DeviceMapper deviceMapper;
     private final PasswordEncoder passwordEncoder;
+    private final LocationService locationService;
 
     @PostMapping("/claim")
     public ResponseEntity<?> claimDevice(@Valid @RequestBody DeviceClaimDto request) {
@@ -40,6 +43,8 @@ public class DeviceController {
             return ResponseEntity.badRequest().body(Map.of("message", "Device already claimed by someone!"));
         }
 
+        Location location = locationService.getOrFetchLocation(request.locationId());
+
         Preset preset = new Preset(request.watering_time());
 
         String hashedSecret = passwordEncoder.encode(request.secret());
@@ -48,9 +53,9 @@ public class DeviceController {
         Device device = new Device(request.name(), request.apiKey(), hashedSecret);
         preset.setDevice(device);
         device.setUser(user);
+        device.setLocation(location);
         device.addPreset(preset);
         deviceRepository.save(device);
-
 
         DeviceDto response = deviceMapper.toDto(device);
 

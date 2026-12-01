@@ -11,6 +11,7 @@ import com.soil_humidity_api.repository.DeviceRepository;
 import com.soil_humidity_api.repository.HumidityRepository;
 import com.soil_humidity_api.service.RecordService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +32,7 @@ public class HumidityController {
     private final RecordMapper recordMapper;
 
     @PostMapping("/save")
-    public ResponseEntity<?> save(@RequestBody RecordRequestDto request, HttpServletRequest r) {
+    public ResponseEntity<?> save(@Valid @RequestBody RecordRequestDto request, HttpServletRequest r) {
         String apiKey = r.getHeader("X-API-KEY");
 
         Optional<Device> optionalDevice = deviceRepository.findByApiKey(apiKey);

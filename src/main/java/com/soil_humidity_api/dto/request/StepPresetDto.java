@@ -12,7 +12,6 @@ public record StepPresetDto(
         @NotNull
         Pattern pattern,
 
-        @NotNull
         String name,
 
         @NotNull

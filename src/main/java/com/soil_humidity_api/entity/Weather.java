@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -36,9 +35,9 @@ public class Weather {
     @Max(value = 100)
     private int cloudCover;
 
-    @NotNull
-    @Size(max = 255)
-    private String conditionText;
+    @Min(value = 0)
+    @Max(value = 100)
+    private int relativeHumidity;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "location_id", nullable = false)

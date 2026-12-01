@@ -22,7 +22,7 @@ public class Preset {
 
     @NotNull
     @Length(max = 100, min = 1)
-    private String name;
+    private String name = "Default";
 
     @NonNull
     private Integer watering_time;
@@ -38,6 +38,9 @@ public class Preset {
 
     private Integer steps;
     private Integer delay;
+
+    @Column(nullable = false)
+    private boolean deleted = false;
 
     @OneToMany(mappedBy = "preset", cascade = CascadeType.DETACH, orphanRemoval = false)
     private List<WateringEvent> wateringEvents = new ArrayList<>();
