@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Optional;
 
 @Slf4j
@@ -68,6 +69,12 @@ public class WateringEventService {
             event.setTriggerType(ack.triggerType());
 
             WateringEvent saved = wateringEventRepository.save(event);
+
+            device.setConnected(true);
+            device.setLastSeen(Instant.now());
+            device.setPendingCommandAt(null);
+            deviceRepository.save(device);
+
             log.info(
                     "Recorded watering event {} for device {} (preset {}, trigger {})",
                     saved.getId(), device.getId(), preset.getId(), saved.getTriggerType()

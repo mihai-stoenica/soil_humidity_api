@@ -57,6 +57,8 @@ services:
     environment:
       - MQTT_USER=${MQTT_USER}
       - MQTT_PWD=${MQTT_PASS}
+      - EMQX_MQTT__SESSION_EXPIRY_INTERVAL=7d
+      - EMQX_MQTT__MAX_MQUEUE_LEN=100
     volumes:
       - emqx-data:/opt/emqx/data
       - emqx-log:/opt/emqx/log

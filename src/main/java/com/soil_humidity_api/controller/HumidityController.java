@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,6 +51,10 @@ public class HumidityController {
         record.setLight_level(request.light_level());
 
         humidityRepository.save(record);
+
+        device.setConnected(true);
+        device.setLastSeen(Instant.now());
+        deviceRepository.save(device);
 
         SingleRecordResponseDto response = singleRecordMapper.toDto(record);
 

@@ -19,11 +19,15 @@ import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
+import java.time.Duration;
+import java.time.Instant;
 
 @Slf4j
 @RestController
 @AllArgsConstructor
 public class SoilStompController {
+    private static final Duration PENDING_COMMAND_TTL = Duration.ofMinutes(90);
+
     private final DeviceRepository deviceRepository;
     private final ContinuousCommandMapper continuousCommandMapper;
     private final StepCommandMapper stepCommandMapper;
@@ -52,6 +56,14 @@ public class SoilStompController {
                 return;
             }
 
+            Instant now = Instant.now();
+            if (device.getPendingCommandAt() != null
+                    && device.getPendingCommandAt().isAfter(now.minus(PENDING_COMMAND_TTL))) {
+                log.warn("Ignoring duplicate watering command for device {} (previous command pending since {})",
+                        device.getId(), device.getPendingCommandAt());
+                return;
+            }
+
             Preset preset = device.getActivePreset();
             if (preset == null) {
                 log.warn("Device {} has no active preset", device.getId());
@@ -73,11 +85,15 @@ public class SoilStompController {
                 String json = objectMapper.writeValueAsString(commandPayload);
                 MqttMessage mqttMessage = new MqttMessage(json.getBytes());
                 mqttMessage.setQos(1);
+                mqttMessage.setRetained(false);
 
                 client.publish(
                         "soil/device/" + device.getApiKey() + "/command",
                         mqttMessage
                 );
+
+                device.setPendingCommandAt(now);
+                deviceRepository.save(device);
             } catch (Exception e) {
                 log.error("Error while sending command to device {}: {}", device.getId(), e.getMessage());
             }

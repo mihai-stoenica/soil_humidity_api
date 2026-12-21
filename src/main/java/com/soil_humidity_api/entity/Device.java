@@ -54,6 +54,8 @@ public class Device {
 
     private Instant lastSeen = null;
 
+    private Instant pendingCommandAt = null;
+
     @OneToMany(mappedBy = "device", cascade = CascadeType.ALL)
     @NotNull
     private List<Record> humidities = new ArrayList<>();

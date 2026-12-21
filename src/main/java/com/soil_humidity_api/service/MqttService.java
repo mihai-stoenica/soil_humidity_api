@@ -60,7 +60,7 @@ public class MqttService {
                 if (topic.endsWith("/telemetry")) {
                     handleTelemetry(topic, payload);
                 } else if (topic.endsWith("/status")) {
-                    deviceStatusService.handleStatusUpdate(topic, payload);
+                    deviceStatusService.handleStatusUpdate(topic, payload, message.isRetained());
                 } else if (topic.endsWith("/watering")) {
                     wateringEventService.handleWateringCompletion(topic, payload);
                 }
@@ -120,6 +120,7 @@ public class MqttService {
             optionalDevice.ifPresent(device -> {
                 device.setLastHumidity(payload.humidity());
                 device.setLastTemperature(payload.temperature());
+                device.setConnected(true);
                 device.setLastSeen(Instant.now());
 
                 deviceRepository.save(device);
